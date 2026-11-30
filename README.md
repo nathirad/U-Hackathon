@@ -1,8 +1,4 @@
 <p align="center">
-  <img src="docs/assets/banner.svg" width="100%" alt="U-Guard: know before your money moves. U-Hackathon 2026, AI Track." />
-</p>
-
-<p align="center">
   <img alt="U-Hackathon 2026" src="https://img.shields.io/badge/U--Hackathon%202026-AI%20Track-22d3ee?style=flat-square&labelColor=0b1224" />
   <img alt="Agent" src="https://img.shields.io/badge/agent-Claude%20%2B%20MCP-a78bfa?style=flat-square&labelColor=0b1224" />
   <img alt="Evals" src="https://img.shields.io/badge/evals-74%2F74%20offline-22d3ee?style=flat-square&labelColor=0b1224" />
@@ -32,7 +28,76 @@ Retail users buy blind into supply that is already scheduled. U-topia users get 
 
 Unlock trackers and Nansen serve analysts who already know what to look for. Exchange apps show the price but not the supply behind it, and general AI chatbots have no live unlock data and may give advice. U-Guard runs the check for everyday users, at the moment of the swap. Tokenomist is the data partner, not a competitor.
 
-## How it works
+## Architecture
+
+```mermaid
+flowchart TB
+    classDef client fill:#0b1224,stroke:#a78bfa,color:#e2e8f0
+    classDef api fill:#0b1224,stroke:#22d3ee,color:#e2e8f0
+    classDef ai fill:#0b1224,stroke:#22d3ee,color:#e2e8f0,stroke-dasharray:5 3
+    classDef ext fill:#040814,stroke:#94a3b8,color:#e2e8f0
+
+    subgraph Clients["Clients"]
+        WEB["Web app / PWA<br/>Next.js pages"]:::client
+        UBOT["U-Bot<br/>MCP client or webhook"]:::client
+        CRON["Vercel Cron"]:::client
+    end
+
+    subgraph API["Next.js route handlers"]
+        AG["/api/agent · /api/scan<br/>/api/screenshot"]:::api
+        MCP["/api/mcp<br/>Streamable HTTP"]:::api
+        UB["/api/ubot/webhook · inbox"]:::api
+        APP["/api/trade · invest · portfolio<br/>alerts · plan · news"]:::api
+        VO["/api/voice · /api/stt"]:::api
+        WA["/api/watch"]:::api
+    end
+
+    subgraph Agent["Agent runtime · src/lib/agent"]
+        GU["Input guard<br/>+ rate limits"]:::api
+        PR["Model provider<br/>Claude · OpenAI-compatible · rules"]:::ai
+        TO["25 tools<br/>zod-validated"]:::api
+        CO["Compliance check<br/>EN + TH"]:::api
+    end
+
+    subgraph Code["Deterministic code"]
+        RS["Risk scorer"]:::api
+        DR["Drift · stress test<br/>trade and invest math"]:::api
+        AL["Alert engine<br/>rules · once · quiet hours · daily cap"]:::api
+    end
+
+    subgraph Ext["Data and services"]
+        TK["Tokenomist v5"]:::ext
+        MK["Hyperliquid · CoinGecko"]:::ext
+        NW["RSS news · market odds<br/>macro calendar"]:::ext
+        AV["Avalanche Data API<br/>Fuji receipts"]:::ext
+        EL["ElevenLabs"]:::ext
+    end
+
+    ST[("Store<br/>in-memory or Upstash Redis")]:::ext
+
+    WEB --> AG & APP & VO
+    UBOT --> MCP & UB
+    CRON --> WA
+    AG & MCP & UB --> GU --> PR
+    PR <--> TO
+    PR --> CO
+    TO --> RS & DR
+    TO <--> TK & MK & NW & AV
+    APP --> DR
+    APP -->|approved decisions| AV
+    WA --> AL
+    AL & TO & APP <--> ST
+    VO <--> EL
+```
+
+- **One app, three ways in.** The web app, U-Bot over MCP, and U-Bot's webhook all reach the same agent and the same tools.
+- **The model is one swappable box.** Claude, any OpenAI-compatible model, or the offline rules engine sit behind the same interface, and the app falls back to rules when no key is set.
+- **Numbers never come from the model.** Scores, drift, stress tests, trade and invest amounts and alert decisions are TypeScript functions; the model only chooses tools and explains the results.
+- **Every write needs the user.** No tool approves or executes anything. Approvals happen in the app, and only then is a receipt written to Avalanche Fuji (or a paper order sent).
+
+The longer-term design, with news triage by a smaller model, vector search over news and an entity graph, is in [docs/AGENTIC-WORKFLOW.md](docs/AGENTIC-WORKFLOW.md).
+
+## How a check works
 
 ```mermaid
 flowchart LR
