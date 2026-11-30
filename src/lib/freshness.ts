@@ -1,4 +1,4 @@
-// Freshness contract (AGENTIC-WORKFLOW.md §6): every number says when its source produced it,
+// Freshness contract (docs/AGENTIC-WORKFLOW.md §6): every number says when its source produced it,
 // and data reused after a live source failed is marked stale instead of passing as fresh.
 // No Node imports: the UI uses the same helpers to print "ณ 14:05".
 

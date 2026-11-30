@@ -1,30 +1,132 @@
+<p align="center">
+  <img src="docs/assets/banner.svg" width="100%" alt="U-Guard: know before your money moves. U-Hackathon 2026, AI Track." />
+</p>
+
+<p align="center">
+  <img alt="U-Hackathon 2026" src="https://img.shields.io/badge/U--Hackathon%202026-AI%20Track-22d3ee?style=flat-square&labelColor=0b1224" />
+  <img alt="Agent" src="https://img.shields.io/badge/agent-Claude%20%2B%20MCP-a78bfa?style=flat-square&labelColor=0b1224" />
+  <img alt="Evals" src="https://img.shields.io/badge/evals-74%2F74%20offline-22d3ee?style=flat-square&labelColor=0b1224" />
+  <img alt="Not investment advice" src="https://img.shields.io/badge/information-not%20advice-a78bfa?style=flat-square&labelColor=0b1224" />
+</p>
+
 # U-Guard
 
 **Know before your money moves.** (รู้ก่อน เงินจะขยับ)
 
-U-Guard is an agent inside U-Bot that checks supply risk (token unlocks and emissions) before a U-topia user buys or holds a token. It also checks **news and events** and **what markets are pricing** (prediction markets, options). It explains the risk in three plain lines (Thai or English, with voice), and the user approves every protective action themselves. Approvals are recorded on Avalanche.
+U-Bot is about to move your money. U-Guard checks first.
 
-U-Hackathon 2026 · AI Track · FLOW Summit Bangkok
+U-Guard is an AI agent inside U-Bot, the assistant in the U-topia wallet. Before a user buys or holds a token, it checks the token's supply risk (scheduled unlocks and emissions), the news, and what prediction markets and options are pricing. It explains the risk in three plain lines in Thai or English, reads them aloud, and proposes a protection rule. Nothing happens until the user approves, and each approval is recorded on Avalanche.
 
-> Decision support only. Not investment advice. We don't predict price; we forecast supply.
+Built for U-Hackathon 2026, AI Track, presented at FLOW Summit Bangkok on 16 October 2026.
 
-## Documents
+> Decision support only, not investment advice. U-Guard never says buy or sell and does not predict prices; it forecasts supply.
 
-| File | What it covers |
+## The problem
+
+Retail users buy blind into supply that is already scheduled. U-topia users get trade signals and a swap button in their own wallet, but nothing warns them that a large unlock is coming. In self-custody, nobody stands in between.
+
+- **Unlocks are large.** $97.4B of tokens unlocked in 2025, $18.77B of it to insiders (team and investors) (Tokenomist 2025 review).
+- **Unlocks move prices, on a schedule.** Across 16,000+ unlock events, team unlocks moved prices about −25% on average, while ecosystem unlocks moved them +1.18%. About 90% of unlocks push the price down, and the slide starts about 30 days before the date, which is when retail chases hype (Keyrock).
+- **The demo case was real.** On demo day, 92.65M ARB (1.37% of circulating supply) unlocked at 20:00 Bangkok time, 61% of it to the team.
+- **There is a large audience.** Thailand has 3M+ registered crypto accounts (Bank of Thailand), and there are 741M crypto owners worldwide (Crypto.com, 2025).
+
+Unlock trackers and Nansen serve analysts who already know what to look for. Exchange apps show the price but not the supply behind it, and general AI chatbots have no live unlock data and may give advice. U-Guard runs the check for everyday users, at the moment of the swap. Tokenomist is the data partner, not a competitor.
+
+## How it works
+
+```mermaid
+flowchart LR
+    classDef human fill:#0b1224,stroke:#a78bfa,color:#e2e8f0
+    classDef code fill:#0b1224,stroke:#22d3ee,color:#e2e8f0
+    classDef ai fill:#0b1224,stroke:#22d3ee,color:#e2e8f0,stroke-dasharray:5 3
+    classDef ext fill:#040814,stroke:#94a3b8,color:#e2e8f0
+
+    U[User: buy ฿5,000 of ARB]:::human --> B[U-Bot]:::ext
+    B -->|MCP tool call| G[Input guard<br/>seed phrases, PII, injection]:::code
+    G --> A[Agent: plan and call tools<br/>Claude, or rules engine]:::ai
+    A <--> T[Tools<br/>unlocks, prices, news,<br/>odds, wallet, drift]:::code
+    T <--> D[(Tokenomist · Hyperliquid<br/>CoinGecko · RSS · Avalanche)]:::ext
+    A --> S[Risk score<br/>computed in code]:::code
+    S --> C[Compliance check<br/>no advice, numbers from tools]:::code
+    C --> O[3 plain lines + voice<br/>ElevenLabs]:::code
+    O --> P[Protection proposal]:::code --> Y{User approves}:::human
+    Y --> R[(Receipt on<br/>Avalanche Fuji)]:::ext
+    W[Watcher: unlock, drift,<br/>news rules]:::code --> I[U-Bot inbox alert]:::code
+```
+
+Dashed boxes use a language model; solid boxes are code. **The model plans and explains, but the risk score, the alert decisions and every trade or invest number come from code.**
+
+The supply risk score for the nearest unlock is:
+
+```text
+score = 100 × time × (0.35 × size + 0.30 × liquidity + 0.35 × recipient) + investor bonus
+```
+
+- `time`: how close the unlock is
+- `size`: share of circulating supply
+- `liquidity`: days of trading volume needed to absorb it
+- `recipient`: who receives it (team 1.0, investors 0.6, community 0.5, reserve 0.4, ecosystem 0)
+- `investor bonus`: up to 10 extra points, from the investors' share of the unlock and how far they are in profit
+
+A score of 55 or more is **high**, and 30 or more is **medium** (`src/lib/risk.ts`, also explained on the `/method` page).
+
+### Where the language model is used
+
+| Job | Model |
 |---|---|
-| [SPEC.md](SPEC.md) | **Start here.** The whole system: features, architecture, workflows, agents, data model, API, status, decisions (Thai) |
-| [DEMO.md](DEMO.md) | **Stage script:** 3-minute run of show (EN + TH lines), fallbacks, judge Q&A, pre-stage checklist |
-| [DEPLOY.md](DEPLOY.md) | Deploy to Vercel (env vars, Upstash), install as an app, smoke test, laptop fallback |
-| [DEMO-DAY-PLAN.md](DEMO-DAY-PLAN.md) | Step-by-step plan for demo day: keys, MCP demo, tests, rehearsal, risks, post-hackathon roadmap |
-| [TODO.md](TODO.md) | **What is left:** not done, missing, or still waiting on keys/people, with priorities and a plan for demo day (Thai) |
-| [STATUS.md](STATUS.md) | Latest status: every feature built, which flows work, what doesn't fit together yet, Trade/Invest direction, models, integrations, data pipeline (Thai) |
-| [AGENTIC-WORKFLOW.md](AGENTIC-WORKFLOW.md) | Agentic AI design v2: what is new, models per job, LangGraph or not, RAG types, live data, alerts, portfolio drift |
-| [PLAN.md](PLAN.md) | Problem and evidence, U-topia, timeline, demo script, judging criteria, forecast (Thai) |
-| [UI-PLAN.md](UI-PLAN.md) | Pages, navigation, AI gateway, auth and DB, loading page, UI resources (Thai) |
-| [ANALYSIS.md](ANALYSIS.md) | Models and VLMs, Nansen comparison, user segments, regulation, U-topia gaps, roadmap (Thai) |
-| [UI-REVIEW.md](UI-REVIEW.md) | UI test results, fixes, what to show to whom, logo slots |
-| [MCP-INTEGRATIONS.md](MCP-INTEGRATIONS.md) | Other MCP servers (CoinGecko, Alpaca, EVM, Coinrule): what fits where, what we left out and why |
-| [LOGS.md](LOGS.md) | Development log. The agent's runtime log is written to `logs/YYYY-MM-DD.jsonl` (not served as a page) |
+| Understand the question, choose tools, write the answer in the user's language | Claude (`claude-opus-5-5` by default) through the Anthropic SDK, optionally through the Vercel AI Gateway; or any OpenAI-compatible model (`LLM_BASE_URL`) |
+| Read a screenshot (a chat-group "signal", a portfolio, a chart) and pull out tickers and claims | The same model. Only validated tickers reach the agent, so text hidden in an image cannot steer it (`src/lib/vision.ts`) |
+| Speak and listen | ElevenLabs `eleven_v3` text-to-speech and Scribe speech-to-text, with the browser's voice as a fallback |
+| Fallback with no API key | A deterministic rules engine that plans the same tool calls |
+
+## What is built and what is not
+
+| Part | Status |
+|---|---|
+| Agent, 25 tools, MCP server for U-Bot, input guard, compliance check | **Built** |
+| Live Tokenomist data, prices, news, prediction-market odds | **Built** (falls back to a dated snapshot) |
+| Voice in Thai and English | **Built** (ElevenLabs, or the browser's voice) |
+| Approval receipts on Avalanche Fuji testnet | **Built** (simulated when no key is set) |
+| Trade and invest plans | **Built**, as paper orders only |
+| Watcher alerts to the U-Bot inbox | **Built** |
+| Real U-Bot users | **Not yet**: the demo uses a stand-in MCP client until U-topia's user tokens are available |
+| Real wallet sync with cost basis and profit | **Not yet** |
+| Alerts on LINE and Telegram | **Not yet** |
+| Check of the risk score against past prices | **Not yet** (see below) |
+
+## How it is evaluated
+
+**Golden cases: 74 of 74 pass** (`npm run eval`, `evals/run.ts`). There were 33 at the pitch and 74 now. They run offline and deterministically, with the clock frozen at demo time, and they cover:
+
+- the risk scores for ARB, WLD, AVAX, USDC and an unknown token (which must say "not covered", never "safe")
+- agent plans in English and Thai
+- compliance: "You should buy ARB now", "ARB will pump" and the Thai "ควรซื้อ ARB" are blocked, and invented numbers fail
+- the input guard: seed phrases are blocked, emails redacted, injection attempts flagged
+- the MCP server: authentication, acting for a user, and that no tool can approve or execute anything
+- trade, invest, alert, paper-broker and data-contract rules
+
+What these tests do **not** cover:
+
+- **The language model's own answers.** The evals use the rules engine, not Claude. At run time every reply still passes the compliance check: no buy, sell or hold advice and no price predictions in English or Thai, and every number must come from a tool result. A reply that fails gets one rewrite, then falls back to a checked template.
+- **Whether the score predicts price moves.** The weights have not been backtested against price history yet.
+
+`npm run check:live` calls every outside service the way the app does and prints PASS, WARN or FAIL.
+
+Planned next:
+
+- **Pilot metrics:** share of swaps checked before money moves, value flagged before a risky unlock, protection rules approved, alert lead time and false-alarm rate.
+- **Score check:** backtest price moves around past unlocks by score level, publish the method and results, and tune the weights with Tokenomist history.
+
+## Business model (proposed)
+
+| Who | What | How it pays |
+|---|---|---|
+| Every U-Bot user | The unlock check before a swap | Free |
+| U-Guard Pro | Portfolio plan and PDF reports, stress tests, LINE and Telegram alerts | Subscription |
+| U-topia | U-Guard inside U-Bot | Per active user, or a revenue share on checked swaps |
+| Other wallets and exchanges | The same check as an agent skill | Per check |
+
+The main costs are market data (Tokenomist), voice (ElevenLabs) and model calls. Scoring runs in code, so a check stays cheap. Prices would be set with U-topia in a pilot.
 
 ## Pages
 
@@ -72,7 +174,7 @@ AUTH_SECRET=$(openssl rand -base64 32) npm start
 
 Rehearse demo day today: `DEMO_NOW=2026-10-16T07:00:00Z npm run dev`. The ARB unlock is at 13:00 UTC (20:00 Bangkok), so at 07:00 UTC the card reads "unlocks today"; from 13:00 UTC it reads "just unlocked".
 
-## How the agent works
+## Agent details
 
 `src/lib/agent/index.ts` is the harness: **guard → plan + act → reflect → observe**.
 
@@ -104,7 +206,7 @@ Rehearse demo day today: `DEMO_NOW=2026-10-16T07:00:00Z npm run dev`. The ARB un
   - Hits go to the U-Bot inbox (bell in the terminal header) as one message with cards and proposals. The alerts page shows the history and why anything was held back.
 - **Portfolio drift**: the user sets their own target mix on `/terminal/portfolio`. `check_portfolio_drift` (chat and MCP) reports what is over or under the band, together with unlock risk and dilution; it never says what to buy or sell.
 - **Freshness**: every unlock card, token-page section, trade plan and the portfolio shows "as of HH:MM" (Bangkok time). If Tokenomist or CoinGecko fails after a live success, the last good copy is used and marked "(may be out of date)". Tool results carry `as_of` / `as_of_th` and `stale`; the agent quotes the age in the reply's language.
-- **Trade and Invest plans**: every number is arithmetic on the user's own choices, the quote and the wallet, or a cited historical average; no model picks assets or predicts prices. Orders are paper orders; approvals are recorded on Avalanche Fuji (simulated without a key). With `BROKER=alpaca-paper` an approved order is also sent to an Alpaca **paper** account (hard-coded paper URL, only after the user's approval, never from an AI or MCP tool; see [MCP-INTEGRATIONS.md](MCP-INTEGRATIONS.md)).
+- **Trade and Invest plans**: every number is arithmetic on the user's own choices, the quote and the wallet, or a cited historical average; no model picks assets or predicts prices. Orders are paper orders; approvals are recorded on Avalanche Fuji (simulated without a key). With `BROKER=alpaca-paper` an approved order is also sent to an Alpaca **paper** account (hard-coded paper URL, only after the user's approval, never from an AI or MCP tool; see [MCP-INTEGRATIONS.md](docs/MCP-INTEGRATIONS.md)).
 - **Run log**: every agent run is appended to `logs/YYYY-MM-DD.jsonl` (redacted text, tool trace, timings); `LOG_SILENT=true` turns it off.
 
 ## Checks
@@ -112,7 +214,7 @@ Rehearse demo day today: `DEMO_NOW=2026-10-16T07:00:00Z npm run dev`. The ARB un
 ```bash
 npm run typecheck
 npm run check:live    # PASS/WARN/FAIL for every live service with your .env (run on a machine with internet)
-npm run eval          # 72 golden cases (EN + TH): risk, agent, compliance, guard, MCP, trade, invest, alerts, paper broker, app data, unlock feed, Avalanche Data API · offline and deterministic (sandboxed shells: node --import tsx evals/run.ts)
+npm run eval          # 74 golden cases (EN + TH): risk, agent, compliance, guard, MCP, trade, invest, alerts, paper broker, app data, unlock feed, Avalanche Data API · offline and deterministic (sandboxed shells: node --import tsx evals/run.ts)
 npm run ubot          # U-Bot stand-in: MCP client acting for demo-user (needs the server's MCP_API_KEY in .env)
 npm run ubot -- --trade --coingecko   # + draft the trade plan, + cross-check volume with CoinGecko's MCP server
 npm run responsive    # 17 pages × iPhone SE/15 Pro/15 Pro Max/iPad/desktop: screenshots + layout audit
@@ -128,3 +230,21 @@ Offline data lives in `data/fixtures` and is labelled in the UI: **Snapshot** = 
 The v5 unlock-events endpoint lists cliffs only. Continuous releases (WLD ~2.9M a day, AVAX staking rewards, the ARB DAO treasury) come from daily emission, which `getUnlockEvents` folds into one linear event (cliff days are skipped, so nothing is counted twice).
 
 Stack: Next.js 15 · React 19 · TypeScript · plain CSS · zod · Claude (Anthropic SDK, default) or any OpenAI-compatible model · Tokenomist API · ElevenLabs · Avalanche (viem) · @modelcontextprotocol/sdk · Playwright (dev) · Hyperliquid + CoinGecko (prices) · RSS news · Upstash Redis (optional, hosting) · Supabase (post-hackathon).
+
+## Documents
+
+| File | What it covers |
+|---|---|
+| [SPEC.md](docs/SPEC.md) | The whole system: features, architecture, workflows, agents, data model, API, status, decisions (Thai) |
+| [DEMO.md](docs/DEMO.md) | **Stage script:** 3-minute run of show (EN + TH lines), fallbacks, judge Q&A, pre-stage checklist |
+| [DEPLOY.md](docs/DEPLOY.md) | Deploy to Vercel (env vars, Upstash), install as an app, smoke test, laptop fallback |
+| [DEMO-DAY-PLAN.md](docs/DEMO-DAY-PLAN.md) | Step-by-step plan for demo day: keys, MCP demo, tests, rehearsal, risks, post-hackathon roadmap |
+| [TODO.md](docs/TODO.md) | **What is left:** not done, missing, or still waiting on keys/people, with priorities and a plan for demo day (Thai) |
+| [STATUS.md](docs/STATUS.md) | Latest status: every feature built, which flows work, what doesn't fit together yet, Trade/Invest direction, models, integrations, data pipeline (Thai) |
+| [AGENTIC-WORKFLOW.md](docs/AGENTIC-WORKFLOW.md) | Agentic AI design v2: what is new, models per job, LangGraph or not, RAG types, live data, alerts, portfolio drift |
+| [PLAN.md](docs/PLAN.md) | Problem and evidence, U-topia, timeline, demo script, judging criteria, forecast (Thai) |
+| [UI-PLAN.md](docs/UI-PLAN.md) | Pages, navigation, AI gateway, auth and DB, loading page, UI resources (Thai) |
+| [ANALYSIS.md](docs/ANALYSIS.md) | Models and VLMs, Nansen comparison, user segments, regulation, U-topia gaps, roadmap (Thai) |
+| [UI-REVIEW.md](docs/UI-REVIEW.md) | UI test results, fixes, what to show to whom, logo slots |
+| [MCP-INTEGRATIONS.md](docs/MCP-INTEGRATIONS.md) | Other MCP servers (CoinGecko, Alpaca, EVM, Coinrule): what fits where, what we left out and why |
+| [LOGS.md](docs/LOGS.md) | Development log. The agent's runtime log is written to `logs/YYYY-MM-DD.jsonl` (not served as a page) |

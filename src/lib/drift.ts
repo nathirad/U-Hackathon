@@ -1,4 +1,4 @@
-// Portfolio drift (AGENTIC-WORKFLOW.md §8): how far the portfolio has moved from the mix the
+// Portfolio drift (docs/AGENTIC-WORKFLOW.md §8): how far the portfolio has moved from the mix the
 // user set, plus its unlock risk, dilution and concentration. All deterministic. Drift is
 // measured against the user's own plan; it never says what to buy or sell.
 

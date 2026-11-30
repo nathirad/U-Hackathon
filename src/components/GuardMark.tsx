@@ -3,7 +3,7 @@
 import { useId } from "react";
 import type { RiskLevel } from "@/lib/types";
 
-// The U-Guard mark with its motion language (spec in UI-REVIEW.md, "Logo motion"), drawn with
+// The U-Guard mark with its motion language (spec in docs/UI-REVIEW.md, "Logo motion"), drawn with
 // the team's logo (public/brand/icon.png, the neon shield):
 //   fade-in  the logo fades in inside its frame
 //   look     the logo shifts toward whatever U-Guard is checking
