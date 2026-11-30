@@ -57,6 +57,9 @@ flowchart TB
         PR["Model provider<br/>Claude · OpenAI-compatible · rules"]:::ai
         TO["25 tools<br/>zod-validated"]:::api
         CO["Compliance check<br/>EN + TH"]:::api
+        GU --> PR
+        PR <--> TO
+        PR --> CO
     end
 
     subgraph Code["Deterministic code"]
@@ -65,29 +68,24 @@ flowchart TB
         AL["Alert engine<br/>rules · once · quiet hours · daily cap"]:::api
     end
 
-    subgraph Ext["Data and services"]
+    subgraph Ext["Data, services and store"]
         TK["Tokenomist v5"]:::ext
         MK["Hyperliquid · CoinGecko"]:::ext
         NW["RSS news · market odds<br/>macro calendar"]:::ext
         AV["Avalanche Data API<br/>Fuji receipts"]:::ext
         EL["ElevenLabs"]:::ext
+        ST[("Store<br/>in-memory or Upstash Redis")]:::ext
     end
-
-    ST[("Store<br/>in-memory or Upstash Redis")]:::ext
 
     WEB --> AG & APP & VO
     UBOT --> MCP & UB
     CRON --> WA
-    AG & MCP & UB --> GU --> PR
-    PR <--> TO
-    PR --> CO
-    TO --> RS & DR
-    TO <--> TK & MK & NW & AV
-    APP --> DR
-    APP -->|approved decisions| AV
+    AG & MCP & UB --> GU
+    TO --> Code
+    TO --> Ext
+    APP --> Code
     WA --> AL
-    AL & TO & APP <--> ST
-    VO <--> EL
+    VO --> EL
 ```
 
 - **One app, three ways in.** The web app, U-Bot over MCP, and U-Bot's webhook all reach the same agent and the same tools.
